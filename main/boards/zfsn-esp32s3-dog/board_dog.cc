@@ -252,14 +252,14 @@ private:
     void InitializeMcpTools() {
         auto& mcp_server = McpServer::GetInstance();
 
-        // 1. Core Action Tool (compatible with seller 6.0 schema + 7 new silky-smooth fun actions)
+        // 1. Core Action Tool (compatible with seller 6.0 schema + 12 silky-smooth fun actions)
         mcp_server.AddTool(
             "self.dog.action",
-            "机器狗动作控制。支持以下动作：\n"
-            "walk_forward: 向前走（可指定 steps 步数）\n"
-            "walk_back: 向后退（可指定 steps 步数）\n"
-            "turn_left: 向左转（可指定 steps 步数）\n"
-            "turn_right: 向右转（可指定 steps 步数）\n"
+            "机器狗动作控制。先调用此工具执行动作再语音回复。支持以下 action：\n"
+            "walk_forward: 向前走（steps步数，默认4）\n"
+            "walk_back: 向后退（steps步数，默认4）\n"
+            "turn_left: 向左转（可指定angle角度如90，或steps步数）\n"
+            "turn_right: 向右转（可指定angle角度如90，或steps步数）\n"
             "sitdown: 坐下/蹲下\n"
             "stand: 站立/立正\n"
             "sleep: 趴下睡觉休息\n"
@@ -268,40 +268,50 @@ private:
             "play_bow: 嬉笑邀玩（下犬式前胸贴地翘臀摇尾）\n"
             "crying: 难过委屈抽泣\n"
             "angry_stomp: 生气跺脚踏步\n"
-            "push_up: 俯卧撑锻炼/秀肌肉（可指定 steps 次数，默认4次）\n"
-            "act_cute: 撒娇卖萌/求抱抱（坐下左右歪头扭动上半身并伸爪）\n"
+            "push_up: 俯卧撑锻炼/秀肌肉（steps次数，默认4）\n"
+            "act_cute: 撒娇卖萌/求抱抱（坐姿歪肩扭动+伸爪求抱）\n"
             "pee: 搞笑翘后腿尿尿/标记领地\n"
-            "head_tilt: 好奇歪头杀/思考打量（身体左右侧倾歪头配合疑惑眼神）\n"
-            "moonwalk: 太空步/机械滑步跳舞（可指定 steps 步数，默认4步）\n"
-            "bow: 恭敬鞠躬/拜年作揖/致谢（前胸深鞠躬并点首两次）\n"
+            "head_tilt: 好奇歪头杀/思考打量\n"
+            "moonwalk: 太空步/滑步跳舞（steps步数，默认4）\n"
+            "bow: 恭敬鞠躬/拜年作揖/致谢\n"
             "tippy_taps: 兴奋小碎步/开心哒哒踏步接小跳\n"
+            "play_dead: 中枪装死/砰/碰瓷倒地（后仰中弹踉跄倒地闭眼装死）\n"
+            "shake_body: 甩水/洗完澡抖毛/抖抖身子\n"
+            "proud: 傲娇挺胸/骄傲神气/哼不理你\n"
+            "sniff: 警犬巡逻嗅探/闻一闻/找零食找宝贝\n"
+            "yoga: 狗狗瑜伽/拜日式深度拉伸\n"
             "stretch: 伸懒腰\n"
             "scratching: 挠痒痒\n"
-            "swing: 摇摆身体/开心摇晃（可指定 steps 次数和 angle 幅度）\n"
-            "petwave: 招手打招呼/握手/作揖\n"
+            "swing: 摇摆身体/开心摇晃（steps次数，angle幅度10-60）\n"
+            "petwave: 招手打招呼/握手\n"
             "jump: 欢快跳跃\n"
             "stop: 立即停止当前动作并恢复站立。\n"
-            "提示：当通过声纹识别出说话人是'小主人'时，打招呼可主动搭配 act_cute、tippy_taps、petwave 或 swing；识别出'爸爸'时可搭配 bow、stand 或 petwave。",
+            "提示：识别出说话人是'小主人'打招呼可主动搭配 act_cute、tippy_taps、petwave 或 swing；识别出'爸爸'可搭配 bow、stand 或 petwave。",
             PropertyList({
                 Property("action", kPropertyTypeString),
-                Property("steps", kPropertyTypeInteger, 4, 1, 100),
-                Property("angle", kPropertyTypeInteger, 30, 10, 60),
+                Property("steps", kPropertyTypeInteger, 4, 0, 100),
+                Property("angle", kPropertyTypeInteger, 30, 0, 360),
             }),
             [](const PropertyList& properties) -> ReturnValue {
                 std::string action = properties["action"].value<std::string>();
-                int steps = properties["steps"].value<int>();
-                int angle = properties["angle"].value<int>();
+                int raw_steps = properties["steps"].value<int>();
+                int raw_angle = properties["angle"].value<int>();
+                int steps = raw_steps > 0 ? raw_steps : 4;
+                int swing_angle = (raw_angle >= 10 && raw_angle <= 60) ? raw_angle : 30;
+                int turn_steps = (raw_angle > 0 && raw_angle != 30)
+                                     ? std::max(2, (raw_angle + 11) / 12)
+                                     : std::max(4, steps);
                 auto& dog = PetDog::GetInstance();
 
-                if (action == "walk_forward") {
+                if (action == "walk_forward" || action == "forward" || action == "walk" || action == "walkfront") {
                     dog.WalkForward(steps);
-                } else if (action == "walk_back") {
+                } else if (action == "walk_back" || action == "walk_backward" || action == "backward" || action == "back") {
                     dog.WalkBack(steps);
-                } else if (action == "turn_left") {
-                    dog.TurnLeft(steps);
-                } else if (action == "turn_right") {
-                    dog.TurnRight(steps);
-                } else if (action == "sitdown") {
+                } else if (action == "turn_left" || action == "left") {
+                    dog.TurnLeft(turn_steps);
+                } else if (action == "turn_right" || action == "right") {
+                    dog.TurnRight(turn_steps);
+                } else if (action == "sitdown" || action == "sit") {
                     dog.Sitdown();
                 } else if (action == "stand") {
                     dog.Stand();
@@ -331,13 +341,23 @@ private:
                     dog.Bow();
                 } else if (action == "tippy_taps" || action == "tap") {
                     dog.TippyTaps();
+                } else if (action == "play_dead" || action == "dead" || action == "bang") {
+                    dog.PlayDead();
+                } else if (action == "shake_body" || action == "shake") {
+                    dog.ShakeBody();
+                } else if (action == "proud" || action == "arrogant") {
+                    dog.Proud();
+                } else if (action == "sniff" || action == "smell" || action == "search") {
+                    dog.Sniff();
+                } else if (action == "yoga") {
+                    dog.Yoga();
                 } else if (action == "stretch") {
                     dog.Stretch();
-                } else if (action == "scratching") {
+                } else if (action == "scratching" || action == "scratch") {
                     dog.Scratching();
                 } else if (action == "swing") {
-                    dog.Swing(steps, angle);
-                } else if (action == "petwave") {
+                    dog.Swing(steps, swing_angle);
+                } else if (action == "petwave" || action == "wave") {
                     dog.PetWave();
                 } else if (action == "jump") {
                     dog.Jump();

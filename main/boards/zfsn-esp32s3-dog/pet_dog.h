@@ -36,6 +36,11 @@ enum class DogActionType {
     kMoonwalk,
     kBow,
     kTippyTaps,
+    kPlayDead,
+    kShakeBody,
+    kProud,
+    kSniff,
+    kYoga,
     kCustomKeyframe,
 };
 
@@ -90,6 +95,11 @@ public:
     void Moonwalk(int steps = 4);
     void Bow();
     void TippyTaps();
+    void PlayDead();
+    void ShakeBody();
+    void Proud();
+    void Sniff();
+    void Yoga();
 
     // Random interactive action (for head touch long-press & idle free-explore)
     void ExecuteRandomAction();
@@ -139,6 +149,10 @@ private:
     // Silky Smooth Interpolation (50Hz Ease-in-out cosine trajectory)
     bool MoveTo(int target_lf, int target_rf, int target_lb, int target_rb, int duration_ms);
 
+    // Authentic 2.1 / 6.0 40ms-staggered sub-pose helpers for reliable ground traction
+    bool SetWalkStep(int lf, int rf, int lb, int rb);
+    bool SetTurnStep(int rf, int rb, int lf, int lb);
+
     // Internal synchronous execution routines run inside ActionTask
     void RunStand();
     void RunSitdown();
@@ -166,6 +180,11 @@ private:
     void RunMoonwalk(int steps);
     void RunBow();
     void RunTippyTaps();
+    void RunPlayDead();
+    void RunShakeBody();
+    void RunProud();
+    void RunSniff();
+    void RunYoga();
 
     static void ActionTaskTrampoline(void* arg);
     void ActionTaskLoop();

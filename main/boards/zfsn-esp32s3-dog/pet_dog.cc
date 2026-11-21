@@ -254,6 +254,26 @@ void PetDog::TippyTaps() {
     QueueAction({DogActionType::kTippyTaps, 1, 0, 0, 0, 0, 0, 0, true}, false);
 }
 
+void PetDog::PlayDead() {
+    QueueAction({DogActionType::kPlayDead, 1, 0, 0, 0, 0, 0, 0, false}, false);
+}
+
+void PetDog::ShakeBody() {
+    QueueAction({DogActionType::kShakeBody, 1, 0, 0, 0, 0, 0, 0, true}, false);
+}
+
+void PetDog::Proud() {
+    QueueAction({DogActionType::kProud, 1, 0, 0, 0, 0, 0, 0, true}, false);
+}
+
+void PetDog::Sniff() {
+    QueueAction({DogActionType::kSniff, 1, 0, 0, 0, 0, 0, 0, true}, false);
+}
+
+void PetDog::Yoga() {
+    QueueAction({DogActionType::kYoga, 1, 0, 0, 0, 0, 0, 0, true}, false);
+}
+
 void PetDog::Stop() {
     xEventGroupSetBits(event_group_, STOP_ACTION_BIT);
     xQueueReset(action_queue_);
@@ -276,6 +296,10 @@ void PetDog::ExecuteRandomAction() {
         DogActionType::kMoonwalk,
         DogActionType::kBow,
         DogActionType::kTippyTaps,
+        DogActionType::kShakeBody,
+        DogActionType::kProud,
+        DogActionType::kSniff,
+        DogActionType::kYoga,
     };
     uint32_t idx = esp_random() % (sizeof(kRandomActions) / sizeof(kRandomActions[0]));
     switch (kRandomActions[idx]) {
@@ -293,6 +317,10 @@ void PetDog::ExecuteRandomAction() {
         case DogActionType::kMoonwalk:    Moonwalk(3); break;
         case DogActionType::kBow:         Bow(); break;
         case DogActionType::kTippyTaps:   TippyTaps(); break;
+        case DogActionType::kShakeBody:   ShakeBody(); break;
+        case DogActionType::kProud:       Proud(); break;
+        case DogActionType::kSniff:       Sniff(); break;
+        case DogActionType::kYoga:        Yoga(); break;
         default:                          Swing(4, 30); break;
     }
 }
@@ -540,6 +568,21 @@ void PetDog::ActionTaskLoop() {
                     break;
                 case DogActionType::kTippyTaps:
                     RunTippyTaps();
+                    break;
+                case DogActionType::kPlayDead:
+                    RunPlayDead();
+                    break;
+                case DogActionType::kShakeBody:
+                    RunShakeBody();
+                    break;
+                case DogActionType::kProud:
+                    RunProud();
+                    break;
+                case DogActionType::kSniff:
+                    RunSniff();
+                    break;
+                case DogActionType::kYoga:
+                    RunYoga();
                     break;
                 case DogActionType::kCustomKeyframe:
                     SetLeftFrontAngle(params.lf);
@@ -790,103 +833,232 @@ void PetDog::RunTippyTaps() {
     current_posture_ = DogActionType::kStand;
 }
 
-// Original 6.0 Gaits (Unchanged)
-void PetDog::RunWalkForward(int steps) {
-    RunStand();
-    if (WaitOrStop(80)) return;
-    for (int s = 0; s < steps; s++) {
-        for (int i = 0; i < 45; i += 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
-        for (int i = 45; i >= -45; i -= 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
-        for (int i = -45; i <= 0; i += 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
+// Play Dead (中枪装死/碰瓷倒地): Recoil in shock -> dramatic stagger -> slow collapse flat + final twitch
+void PetDog::RunPlayDead() {
+    // 1. "Bang!" impact recoil backward with shocked eyes
+    if (!MoveTo(65, 65, 115, 115, 280)) return;
+    if (WaitOrStop(200)) return;
+
+    // 2. Dramatic movie-actor stagger left & right as knees weaken
+    if (!MoveTo(118, 74, 108, 68, 440)) return;
+    if (!MoveTo(74, 122, 68, 112, 460)) return;
+
+    // 3. Slow collapse down onto belly
+    if (!MoveTo(142, 142, 32, 32, 560)) return;
+    if (!MoveTo(180, 180, 0, 0, 680)) return;
+
+    current_posture_ = DogActionType::kSleep;
+    if (action_callback_) {
+        action_callback_(DogActionType::kSleep);
     }
-    RunStand();
+
+    // 4. One tiny comic "final leg twitch" before going completely limp
+    if (WaitOrStop(350)) return;
+    if (!MoveTo(180, 180, 0, 24, 220)) return;
+    if (!MoveTo(180, 180, 0, 0, 280)) return;
+
+    if (WaitOrStop(2500)) return;
+    ReleaseServos();
+}
+
+// Shake Body (淋雨甩水/洗完澡抖毛): Wide brace -> rhythmic shoulder-to-hip roll wave -> settle
+void PetDog::RunShakeBody() {
+    // 1. Slightly widen base of support so rapid lateral roll stays rock-solid
+    if (!MoveTo(78, 78, 102, 102, 480)) return;
+    if (WaitOrStop(220)) return;
+
+    // 2. Progressive shake wave (accelerates then naturally damps out)
+    const int durations[] = {250, 210, 200, 220, 260};
+    for (int d : durations) {
+        if (!MoveTo(112, 68, 108, 72, d)) return;
+        if (!MoveTo(68, 112, 72, 108, d)) return;
+    }
+
+    // 3. Relaxed settle back to neutral stand
+    MoveTo(90, 90, 90, 90, 680);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Proud (傲娇挺胸/骄傲神气): Hind crouch + chest held high -> sassy shoulder turns -> chest puffs
+void PetDog::RunProud() {
+    // 1. Lift chest proudly skyward by lowering hips while front legs stand tall
+    if (!MoveTo(80, 80, 48, 48, 650)) return;
+    if (WaitOrStop(300)) return;
+
+    // 2. Sassy proud head/shoulder turn left & right ("hmph!")
+    if (!MoveTo(66, 96, 48, 52, 520)) return;
+    if (WaitOrStop(420)) return;
+    if (!MoveTo(96, 66, 52, 48, 560)) return;
+    if (WaitOrStop(420)) return;
+
+    // 3. Two proud little chest puffs in center
+    for (int i = 0; i < 2; ++i) {
+        if (!MoveTo(74, 74, 44, 44, 340)) return;
+        if (!MoveTo(86, 86, 52, 52, 340)) return;
+    }
+    if (WaitOrStop(250)) return;
+
+    // 4. Dignified return to neutral stand
+    MoveTo(90, 90, 90, 90, 750);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Sniff (警犬巡逻嗅探/找零食): Nose-low tracking crouch -> left/right scent sweep with micro-sniffs -> alert pop-up
+void PetDog::RunSniff() {
+    // 1. Lower nose close to the ground while hips stay high
+    if (!MoveTo(138, 138, 96, 96, 620)) return;
+    if (WaitOrStop(200)) return;
+
+    // 2. Sweep left and sniff twice
+    if (!MoveTo(148, 122, 92, 100, 480)) return;
+    if (!MoveTo(154, 126, 92, 100, 210)) return;
+    if (!MoveTo(145, 120, 92, 100, 210)) return;
+
+    // 3. Sweep right and sniff twice
+    if (!MoveTo(122, 148, 100, 92, 520)) return;
+    if (!MoveTo(126, 154, 100, 92, 210)) return;
+    if (!MoveTo(120, 145, 100, 92, 210)) return;
+
+    // 4. "Found it!" alert perk-up, pause, then settle to stand
+    if (!MoveTo(80, 80, 78, 78, 460)) return;
+    if (WaitOrStop(350)) return;
+    MoveTo(90, 90, 90, 90, 550);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Yoga (狗狗瑜伽/拜日式拉伸): Slow, fluid Downward Dog -> Plank glide -> Upward Cobra stretch -> Stand
+void PetDog::RunYoga() {
+    // 1. Downward Dog: melt chest low forward, hips high
+    if (!MoveTo(28, 28, 105, 105, 850)) return;
+    if (WaitOrStop(550)) return;
+
+    // 2. Smooth plank transition gliding forward
+    if (!MoveTo(95, 95, 130, 130, 750)) return;
+
+    // 3. Upward Cobra Dog: tall chest, hind legs stretched far backward
+    if (!MoveTo(82, 82, 158, 158, 850)) return;
+    if (WaitOrStop(650)) return;
+
+    // 4. Zen recovery back to neutral stand
+    MoveTo(90, 90, 90, 90, 900);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Authentic 2.1 / 6.0 40ms-staggered sub-pose helpers:
+// Actuating one leg every 40ms keeps 3 feet planted in a static support triangle
+// while the 4th leg swings, ensuring reliable forward/backward/turn traction.
+bool PetDog::SetWalkStep(int lf, int rf, int lb, int rb) {
+    SetLeftFrontAngle(lf);
+    if (WaitOrStop(40)) return false;
+    SetRightFrontAngle(rf);
+    if (WaitOrStop(40)) return false;
+    SetLeftBackAngle(lb);
+    if (WaitOrStop(40)) return false;
+    SetRightBackAngle(rb);
+    if (WaitOrStop(40)) return false;
+    return true;
+}
+
+bool PetDog::SetTurnStep(int rf, int rb, int lf, int lb) {
+    SetRightFrontAngle(rf);
+    if (WaitOrStop(40)) return false;
+    SetRightBackAngle(rb);
+    if (WaitOrStop(40)) return false;
+    SetLeftFrontAngle(lf);
+    if (WaitOrStop(40)) return false;
+    SetLeftBackAngle(lb);
+    if (WaitOrStop(40)) return false;
+    return true;
+}
+
+// Authentic 2.1 / 6.0 8-Phase Figure-Eight Diagonal Walk Gaits
+void PetDog::RunWalkForward(int steps) {
+    if (cur_lf_ != 90 || cur_rf_ != 90 || cur_lb_ != 90 || cur_rb_ != 90 ||
+        current_posture_ != DogActionType::kStand) {
+        if (!MoveTo(90, 90, 90, 90, 600)) return;
+        if (WaitOrStop(80)) return;
+    } else {
+        SetLeftFrontAngle(90);
+        SetRightFrontAngle(90);
+        SetLeftBackAngle(90);
+        SetRightBackAngle(90);
+        if (WaitOrStop(40)) return;
+    }
+
+    int count = std::clamp(steps, 1, 100);
+    for (int s = 0; s < count; ++s) {
+        if (!SetWalkStep(90, 45, 45, 90)) return;
+        if (!SetWalkStep(135, 45, 45, 135)) return;
+        if (!SetWalkStep(135, 90, 90, 135)) return;
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+        if (!SetWalkStep(45, 90, 90, 45)) return;
+        if (!SetWalkStep(45, 135, 135, 45)) return;
+        if (!SetWalkStep(90, 135, 135, 90)) return;
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+    }
+    current_posture_ = DogActionType::kStand;
 }
 
 void PetDog::RunWalkBack(int steps) {
-    RunStand();
-    if (WaitOrStop(80)) return;
-    for (int s = 0; s < steps; s++) {
-        for (int i = 0; i > -45; i -= 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
-        for (int i = -45; i <= 45; i += 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
-        for (int i = 45; i >= 0; i -= 3) {
-            SetLeftFrontAngle(90 + i);
-            SetRightBackAngle(90 + i);
-            SetRightFrontAngle(90 - i);
-            SetLeftBackAngle(90 - i);
-            if (WaitOrStop(8)) return;
-        }
+    if (cur_lf_ != 90 || cur_rf_ != 90 || cur_lb_ != 90 || cur_rb_ != 90 ||
+        current_posture_ != DogActionType::kStand) {
+        if (!MoveTo(90, 90, 90, 90, 600)) return;
+        if (WaitOrStop(80)) return;
+    } else {
+        SetLeftFrontAngle(90);
+        SetRightFrontAngle(90);
+        SetLeftBackAngle(90);
+        SetRightBackAngle(90);
+        if (WaitOrStop(40)) return;
     }
-    RunStand();
+
+    int count = std::clamp(steps, 1, 100);
+    for (int s = 0; s < count; ++s) {
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+        if (!SetWalkStep(90, 135, 135, 90)) return;
+        if (!SetWalkStep(45, 135, 135, 45)) return;
+        if (!SetWalkStep(45, 90, 90, 45)) return;
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+        if (!SetWalkStep(135, 90, 90, 135)) return;
+        if (!SetWalkStep(135, 45, 45, 135)) return;
+        if (!SetWalkStep(90, 45, 45, 90)) return;
+    }
+    if (!MoveTo(90, 90, 90, 90, 450)) return;
+    current_posture_ = DogActionType::kStand;
 }
 
 void PetDog::RunTurnLeft(int steps) {
-    RunStand();
-    if (WaitOrStop(80)) return;
-    for (int s = 0; s < steps * 2; s++) {
-        SetLeftFrontAngle(45);
-        SetRightBackAngle(45);
-        if (WaitOrStop(120)) return;
-        SetRightFrontAngle(135);
-        SetLeftBackAngle(135);
-        if (WaitOrStop(120)) return;
-        SetLeftFrontAngle(90);
-        SetRightBackAngle(90);
-        if (WaitOrStop(120)) return;
-        SetRightFrontAngle(90);
-        SetLeftBackAngle(90);
-        if (WaitOrStop(120)) return;
+    if (cur_lf_ != 90 || cur_rf_ != 90 || cur_lb_ != 90 || cur_rb_ != 90 ||
+        current_posture_ != DogActionType::kStand) {
+        if (!MoveTo(90, 90, 90, 90, 600)) return;
+        if (WaitOrStop(80)) return;
     }
-    RunStand();
+    int count = std::clamp(steps, 1, 100);
+    for (int s = 0; s < count; ++s) {
+        if (!SetTurnStep(90, 90, 90, 90)) return;
+        if (!SetTurnStep(90, 50, 130, 90)) return;
+        if (!SetTurnStep(130, 50, 130, 50)) return;
+        if (!SetTurnStep(130, 90, 90, 50)) return;
+    }
+    if (!MoveTo(90, 90, 90, 90, 450)) return;
+    current_posture_ = DogActionType::kStand;
 }
 
 void PetDog::RunTurnRight(int steps) {
-    RunStand();
-    if (WaitOrStop(80)) return;
-    for (int s = 0; s < steps * 2; s++) {
-        SetRightFrontAngle(45);
-        SetLeftBackAngle(45);
-        if (WaitOrStop(120)) return;
-        SetLeftFrontAngle(135);
-        SetRightBackAngle(135);
-        if (WaitOrStop(120)) return;
-        SetRightFrontAngle(90);
-        SetLeftBackAngle(90);
-        if (WaitOrStop(120)) return;
-        SetLeftFrontAngle(90);
-        SetRightBackAngle(90);
-        if (WaitOrStop(120)) return;
+    if (cur_lf_ != 90 || cur_rf_ != 90 || cur_lb_ != 90 || cur_rb_ != 90 ||
+        current_posture_ != DogActionType::kStand) {
+        if (!MoveTo(90, 90, 90, 90, 600)) return;
+        if (WaitOrStop(80)) return;
     }
-    RunStand();
+    int count = std::clamp(steps, 1, 100);
+    for (int s = 0; s < count; ++s) {
+        if (!SetTurnStep(130, 90, 90, 50)) return;
+        if (!SetTurnStep(130, 50, 130, 50)) return;
+        if (!SetTurnStep(90, 50, 130, 90)) return;
+        if (!SetTurnStep(90, 90, 90, 90)) return;
+    }
+    if (!MoveTo(90, 90, 90, 90, 450)) return;
+    current_posture_ = DogActionType::kStand;
 }
 
 void PetDog::RunStretch() {

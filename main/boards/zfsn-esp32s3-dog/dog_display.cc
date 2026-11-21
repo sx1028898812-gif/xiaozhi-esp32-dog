@@ -228,12 +228,14 @@ void DogDisplay::ShowFirework() {
 void DogDisplay::SyncWithAction(DogActionType action) {
     switch (action) {
         case DogActionType::kSurprised:
+        case DogActionType::kPlayDead:
             SetEmotion("surprise");
             break;
         case DogActionType::kSleep:
         case DogActionType::kSleepy:
             EnterSleepingEyes();
             break;
+        case DogActionType::kWalkForward:
         case DogActionType::kPlayBow:
         case DogActionType::kSwing:
         case DogActionType::kJump:
@@ -241,7 +243,12 @@ void DogDisplay::SyncWithAction(DogActionType action) {
         case DogActionType::kTippyTaps:
             SetEmotion("happy");
             break;
+        case DogActionType::kWalkBack:
+        case DogActionType::kHeadTilt:
+            SetEmotion("doubt");
+            break;
         case DogActionType::kPetWave:
+        case DogActionType::kYoga:
             SetEmotion("wink");
             break;
         case DogActionType::kCrying:
@@ -259,12 +266,18 @@ void DogDisplay::SyncWithAction(DogActionType action) {
         case DogActionType::kPee:
             SetEmotion("mock");
             break;
-        case DogActionType::kHeadTilt:
-            SetEmotion("doubt");
-            break;
         case DogActionType::kMoonwalk:
+        case DogActionType::kShakeBody:
             SetEmotion("quirky");
             break;
+        case DogActionType::kProud:
+            SetEmotion("contempt");
+            break;
+        case DogActionType::kSniff:
+            SetEmotion("blame");
+            break;
+        case DogActionType::kTurnLeft:
+        case DogActionType::kTurnRight:
         case DogActionType::kStand:
             EnterAnimatedEyes();
             break;
