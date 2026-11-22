@@ -608,23 +608,24 @@ void PetDog::ActionTaskLoop() {
 }
 
 void PetDog::RunStand() {
-    if (!MoveTo(90, 90, 90, 90, 1000)) return;
+    if (cur_lf_ != 90 || cur_rf_ != 90 || cur_lb_ != 90 || cur_rb_ != 90) {
+        if (!MoveTo(90, 90, 90, 90, 850)) return;
+    } else {
+        SetLeftFrontAngle(90);
+        SetRightFrontAngle(90);
+        SetLeftBackAngle(90);
+        SetRightBackAngle(90);
+    }
     current_posture_ = DogActionType::kStand;
 }
 
 void PetDog::RunSitdown() {
-    SetLeftFrontAngle(90);
-    SetRightFrontAngle(90);
-    SetLeftBackAngle(30);
-    SetRightBackAngle(30);
+    if (!MoveTo(90, 90, 30, 30, 550)) return;
     current_posture_ = DogActionType::kSitdown;
 }
 
 void PetDog::RunSleep() {
-    SetLeftFrontAngle(180);
-    SetRightFrontAngle(180);
-    SetLeftBackAngle(0);
-    SetRightBackAngle(0);
+    if (!MoveTo(180, 180, 0, 0, 800)) return;
     current_posture_ = DogActionType::kSleep;
     // Wait up to 3 seconds then release servo PWM torque to prevent heating and buzzing
     if (!WaitOrStop(3000)) {
@@ -635,9 +636,9 @@ void PetDog::RunSleep() {
 // Option A: Silky Smooth Melt into Sleep
 void PetDog::RunSleepy() {
     // Stage 1: Slight forward droop / drowsy nod
-    if (!MoveTo(108, 108, 90, 90, 500)) return;
-    // Stage 2: Rear butt sinks forward first
-    if (!MoveTo(108, 108, 0, 0, 600)) return;
+    if (!MoveTo(112, 112, 90, 90, 500)) return;
+    // Stage 2: Rear butt sinks down first
+    if (!MoveTo(112, 112, 0, 0, 600)) return;
     // Stage 3: Front legs fold backward and melt flat onto ground
     if (!MoveTo(180, 180, 0, 0, 700)) return;
     current_posture_ = DogActionType::kSleep;
@@ -654,157 +655,179 @@ void PetDog::RunSurprised() {
     current_posture_ = DogActionType::kStand;
 }
 
-// Play Bow (嬉笑/邀玩下犬式): Chest down, hips high, wiggle butt
+// Play Bow (嬉笑/邀玩下犬式): Chest low forward (25°), hips tall (95°), wag hips side to side
 void PetDog::RunPlayBow() {
-    if (!MoveTo(30, 30, 95, 95, 550)) return;
+    if (!MoveTo(25, 25, 95, 95, 580)) return;
     if (WaitOrStop(250)) return;
     for (int i = 0; i < 3; ++i) {
-        if (!MoveTo(30, 30, 80, 110, 300)) return;
-        if (!MoveTo(30, 30, 110, 80, 300)) return;
+        if (!MoveTo(25, 25, 68, 115, 300)) return;
+        if (!MoveTo(25, 25, 115, 68, 300)) return;
     }
     MoveTo(90, 90, 90, 90, 750);
     current_posture_ = DogActionType::kStand;
 }
 
-// Crying (委屈抽泣): Inward slump, shivering tremor, slow rise
+// Crying (委屈抽泣): Low inward crouch, gentle sobbing tremor, slow rise
 void PetDog::RunCrying() {
-    if (!MoveTo(125, 125, 30, 30, 500)) return;
-    for (int i = 0; i < 3; ++i) {
-        if (!MoveTo(120, 120, 35, 35, 120)) return;
-        if (!MoveTo(125, 125, 30, 30, 120)) return;
+    if (!MoveTo(130, 130, 25, 25, 550)) return;
+    for (int i = 0; i < 4; ++i) {
+        if (!MoveTo(118, 118, 35, 35, 180)) return;
+        if (!MoveTo(132, 132, 25, 25, 180)) return;
     }
     MoveTo(90, 90, 90, 90, 900);
     current_posture_ = DogActionType::kStand;
 }
 
-// Angry Stomp (生气跺脚): alternate front paw stomping
+// Angry Stomp (生气跺脚): Diagonal hind crouch shifts CoM back so front paw lifts cleanly & stomps audibly
 void PetDog::RunAngryStomp() {
-    for (int i = 0; i < 2; ++i) {
-        if (!MoveTo(50, 90, 90, 90, 180)) return;
-        if (!MoveTo(90, 90, 90, 90, 140)) return;
-        if (!MoveTo(90, 50, 90, 90, 180)) return;
-        if (!MoveTo(90, 90, 90, 90, 140)) return;
+    if (!MoveTo(90, 90, 90, 90, 350)) return;
+    for (int i = 0; i < 3; ++i) {
+        // Crouch RB(58°) to tilt CoM back-right, lifting LF(35°) cleanly into the air
+        if (!MoveTo(35, 90, 90, 58, 220)) return;
+        // Crisp downward stomp back to (90,90,90,90)
+        SetLeftFrontAngle(90);
+        SetRightFrontAngle(90);
+        SetLeftBackAngle(90);
+        SetRightBackAngle(90);
+        if (WaitOrStop(180)) return;
+
+        // Crouch LB(58°) to tilt CoM back-left, lifting RF(35°) cleanly into the air
+        if (!MoveTo(90, 35, 58, 90, 220)) return;
+        // Crisp downward stomp back to (90,90,90,90)
+        SetLeftFrontAngle(90);
+        SetRightFrontAngle(90);
+        SetLeftBackAngle(90);
+        SetRightBackAngle(90);
+        if (WaitOrStop(180)) return;
     }
     current_posture_ = DogActionType::kStand;
 }
 
-// Push Up (猛男俯卧撑): Hind legs braced, front legs smoothly press down & up with realistic cadence
+// Push Up (猛男俯卧撑): Hind legs extended backward as plank toes (138°), front arms press chest down & up
 void PetDog::RunPushUp(int count) {
-    // Smoothly lower into plank/brace stance first
-    if (!MoveTo(85, 85, 55, 55, 650)) return;
+    // Extend hind legs backward into a true inclined plank while front arms lock vertical (85°)
+    if (!MoveTo(85, 85, 138, 138, 650)) return;
     if (WaitOrStop(250)) return;
 
     int reps = std::clamp(count, 1, 10);
     for (int i = 0; i < reps; ++i) {
-        // Controlled descent under gravity
-        if (!MoveTo(150, 150, 50, 50, 550)) return;
+        // Front arms fold backward (152°, parallel to hind legs -> zero collision, chest drops 53% down)
+        if (!MoveTo(152, 152, 142, 142, 550)) return;
         if (WaitOrStop(180)) return;
-        // Smooth power push back up
-        if (!MoveTo(80, 80, 58, 58, 600)) return;
+        // Power press chest back up to straight-arm plank
+        if (!MoveTo(85, 85, 138, 138, 600)) return;
         if (WaitOrStop(220)) return;
     }
 
     // Smooth recovery to neutral stand
-    MoveTo(90, 90, 90, 90, 850);
-    current_posture_ = DogActionType::kStand;
-}
-
-// Act Cute (撒娇求抱抱): Smooth sit -> gentle alternating upper-body sway -> front paws reach out
-void PetDog::RunActCute() {
-    // 1. Gently sit down
-    if (!MoveTo(90, 90, 30, 30, 650)) return;
-    if (WaitOrStop(250)) return;
-
-    // 2. Softly sway shoulders left and right (3 cycles)
-    for (int i = 0; i < 3; ++i) {
-        if (!MoveTo(60, 115, 30, 35, 480)) return;
-        if (!MoveTo(115, 60, 35, 30, 480)) return;
-    }
-
-    // 3. Reach both front paws forward pleadingly ("hug me!")
-    if (!MoveTo(45, 45, 30, 30, 550)) return;
-    if (WaitOrStop(600)) return;
-
-    // 4. Gentle little paw flutter
-    if (!MoveTo(35, 55, 30, 30, 360)) return;
-    if (!MoveTo(55, 35, 30, 30, 360)) return;
-    if (WaitOrStop(250)) return;
-
-    // 5. Smoothly rise back to standing
-    MoveTo(90, 90, 90, 90, 850);
-    current_posture_ = DogActionType::kStand;
-}
-
-// Pee (搞笑翘腿标记领地): Shift center of gravity first -> slowly lift right hind leg -> gentle shake -> lower
-void PetDog::RunPee() {
-    // 1. Shift weight onto left legs & right front leg so the body stays balanced
-    if (!MoveTo(82, 78, 72, 95, 600)) return;
-    if (WaitOrStop(250)) return;
-
-    // 2. Slowly and smoothly raise the right hind leg high backward
-    if (!MoveTo(82, 78, 70, 172, 680)) return;
-    if (WaitOrStop(400)) return;
-
-    // 3. Three realistic, unhurried shakes at the top
-    for (int i = 0; i < 3; ++i) {
-        if (!MoveTo(82, 78, 70, 152, 340)) return;
-        if (!MoveTo(82, 78, 70, 172, 340)) return;
-    }
-    if (WaitOrStop(300)) return;
-
-    // 4. Slowly lower the leg and restore center of gravity
     MoveTo(90, 90, 90, 90, 800);
     current_posture_ = DogActionType::kStand;
 }
 
-// Head Tilt (好奇歪头杀): Smooth lateral body lean left -> pause & ponder -> lean right -> pause -> recover
-void PetDog::RunHeadTilt() {
-    // 1. Lean left side down, right side up (curious tilt left)
-    if (!MoveTo(122, 68, 118, 72, 620)) return;
-    if (WaitOrStop(700)) return;
+// Act Cute (撒娇求抱抱): Stable low sit -> alternating single-paw begging (other arm supports!) -> puppy bow wiggle
+void PetDog::RunActCute() {
+    // 1. Sit stably on rear hips (LB=22°, RB=22° keeps CoM safely back)
+    if (!MoveTo(90, 90, 22, 22, 600)) return;
+    if (WaitOrStop(220)) return;
 
-    // 2. Smoothly transition across center to tilt right
-    if (!MoveTo(68, 122, 72, 118, 720)) return;
-    if (WaitOrStop(700)) return;
+    // 2. Alternate left/right front paw begging while opposite arm stays vertical (90°) supporting chest
+    for (int i = 0; i < 3; ++i) {
+        if (!MoveTo(32, 90, 22, 22, 420)) return;
+        if (!MoveTo(90, 32, 22, 22, 420)) return;
+    }
 
-    // 3. Slight second tilt left for extra expressiveness
-    if (!MoveTo(115, 75, 112, 78, 600)) return;
-    if (WaitOrStop(500)) return;
+    // 3. Cute forward pleading crouch + gentle shoulder wiggle
+    if (!MoveTo(50, 50, 25, 25, 460)) return;
+    if (!MoveTo(40, 60, 25, 25, 320)) return;
+    if (!MoveTo(60, 40, 25, 25, 320)) return;
+    if (WaitOrStop(250)) return;
 
-    // 4. Smoothly return to upright stand
-    MoveTo(90, 90, 90, 90, 680);
+    // 4. Smoothly rise back to standing
+    MoveTo(90, 90, 90, 90, 800);
     current_posture_ = DogActionType::kStand;
 }
 
-// Moonwalk (太空步/机械滑步): Fluid 4-phase wave gait with smooth weight transfer
+// Pee (搞笑翘腿标记领地): Crouch LF(35°) while RF(92°)+LB(88°) form fulcrum -> z_RB = 1.43L high in air!
+void PetDog::RunPee() {
+    // 1. Pitch CoM forward-left onto LF(35°) so right-rear hip cantilevers high without tipping onto RB
+    if (!MoveTo(35, 92, 88, 95, 580)) return;
+    if (WaitOrStop(220)) return;
+
+    // 2. Smoothly raise unweighted right hind leg (RB) high backward (172°)
+    if (!MoveTo(35, 92, 88, 172, 620)) return;
+    if (WaitOrStop(350)) return;
+
+    // 3. Three realistic shakes at the top while 3-leg base stays rock-solid
+    for (int i = 0; i < 3; ++i) {
+        if (!MoveTo(35, 92, 88, 146, 320)) return;
+        if (!MoveTo(35, 92, 88, 172, 320)) return;
+    }
+    if (WaitOrStop(250)) return;
+
+    // 4. Plant RB down first, then smoothly stand upright
+    if (!MoveTo(35, 92, 88, 95, 500)) return;
+    MoveTo(90, 90, 90, 90, 580);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Head Tilt (好奇歪头杀): True lateral body roll — one side stays 90° (1.00L) while other side splays (40°,140° -> 0.64L)
+void PetDog::RunHeadTilt() {
+    // 1. Drop left side to 0.64L while right side stands tall at 1.00L (~22° left roll, zero yaw twist)
+    if (!MoveTo(40, 90, 140, 90, 600)) return;
+    if (WaitOrStop(650)) return;
+
+    // 2. Pass cleanly through vertical stand (no leg crosses 90° -> zero foot scrubbing) into right roll
+    if (!MoveTo(90, 90, 90, 90, 340)) return;
+    if (!MoveTo(90, 40, 90, 140, 600)) return;
+    if (WaitOrStop(650)) return;
+
+    // 3. Second smaller inquisitive left tilt
+    if (!MoveTo(90, 90, 90, 90, 320)) return;
+    if (!MoveTo(50, 90, 130, 90, 480)) return;
+    if (WaitOrStop(450)) return;
+
+    // 4. Smoothly return to upright stand
+    MoveTo(90, 90, 90, 90, 580);
+    current_posture_ = DogActionType::kStand;
+}
+
+// Moonwalk (太空步/机械滑步): Proven 3-foot backward diagonal glide paired with robotic chest-to-hip body pop
 void PetDog::RunMoonwalk(int steps) {
     if (!MoveTo(90, 90, 90, 90, 500)) return;
     int count = std::clamp(steps, 1, 10);
 
     for (int s = 0; s < count; ++s) {
-        // Phase 1: Left front glides back while right hind slides forward
-        if (!MoveTo(125, 75, 70, 120, 420)) return;
-        // Phase 2: Body wave crest through mid-stance
-        if (!MoveTo(105, 105, 75, 75, 360)) return;
-        // Phase 3: Right front glides back while left hind slides forward
-        if (!MoveTo(75, 125, 120, 70, 420)) return;
-        // Phase 4: Body wave trough back to neutral
-        if (!MoveTo(75, 75, 105, 105, 360)) return;
+        // Half-glide 1: Real backward slide on LF+RB diagonal
+        if (!SetWalkStep(90, 135, 135, 90)) return;
+        if (!SetWalkStep(45, 135, 135, 45)) return;
+        if (!SetWalkStep(45, 90, 90, 45)) return;
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+        // Robotic wave pop 1 (chest dips & pops back)
+        if (!MoveTo(122, 122, 58, 58, 260)) return;
+        if (!MoveTo(90, 90, 90, 90, 240)) return;
+
+        // Half-glide 2: Real backward slide on RF+LB diagonal
+        if (!SetWalkStep(135, 90, 90, 135)) return;
+        if (!SetWalkStep(135, 45, 45, 135)) return;
+        if (!SetWalkStep(90, 45, 45, 90)) return;
+        if (!SetWalkStep(90, 90, 90, 90)) return;
+        // Robotic wave pop 2 (hips dip & pop back)
+        if (!MoveTo(58, 58, 122, 122, 260)) return;
+        if (!MoveTo(90, 90, 90, 90, 240)) return;
     }
 
-    MoveTo(90, 90, 90, 90, 700);
     current_posture_ = DogActionType::kStand;
 }
 
 // Bow (恭敬鞠躬/拜年作揖): Deep respectful front bow -> gentle nod twice -> dignified rise
 void PetDog::RunBow() {
-    // 1. Smoothly fold front legs back to bow chest low while hind legs stay upright
+    // 1. Smoothly fold front legs back to bow chest low (0.47L) while hind legs stay upright (1.00L)
     if (!MoveTo(152, 152, 85, 85, 720)) return;
     if (WaitOrStop(400)) return;
 
     // 2. Two polite, unhurried nods at the bottom of the bow
     for (int i = 0; i < 2; ++i) {
-        if (!MoveTo(135, 135, 85, 85, 380)) return;
+        if (!MoveTo(132, 132, 85, 85, 380)) return;
         if (!MoveTo(155, 155, 85, 85, 380)) return;
     }
     if (WaitOrStop(350)) return;
@@ -814,87 +837,94 @@ void PetDog::RunBow() {
     current_posture_ = DogActionType::kStand;
 }
 
-// Tippy Taps (兴奋踏步): Rhythmic, elastic diagonal prancing steps followed by a happy little hop
+// Tippy Taps (兴奋踏步): Non-crossing diagonal paw lifts (90°->52°->90°, paws truly tap!) + explosive mini-hop
 void PetDog::RunTippyTaps() {
-    // 1. Elastic diagonal prancing (4 cycles, 260ms per beat so servos move smoothly)
+    if (!MoveTo(90, 90, 90, 90, 350)) return;
+
+    // 1. Alternating diagonal paw lifts: one diagonal holds 90° (1.00L) while other lifts to 52° (0.79L) & taps
     for (int i = 0; i < 4; ++i) {
-        if (!MoveTo(72, 108, 108, 72, 260)) return;
-        if (!MoveTo(108, 72, 72, 108, 260)) return;
+        if (!MoveTo(90, 52, 52, 90, 180)) return;
+        if (!MoveTo(90, 90, 90, 90, 140)) return;
+        if (!MoveTo(52, 90, 90, 52, 180)) return;
+        if (!MoveTo(90, 90, 90, 90, 140)) return;
     }
 
-    // 2. Settle briefly then do a soft happy mini-hop
-    if (!MoveTo(70, 70, 60, 60, 320)) return;
-    if (WaitOrStop(150)) return;
-    if (!MoveTo(125, 125, 120, 120, 300)) return;
+    // 2. Settle into crouch then fire full-torque mini-hop
+    if (!MoveTo(52, 52, 32, 32, 300)) return;
     if (WaitOrStop(200)) return;
+    SetLeftFrontAngle(132);
+    SetRightFrontAngle(132);
+    SetLeftBackAngle(132);
+    SetRightBackAngle(132);
+    if (WaitOrStop(380)) return;
 
     // 3. Smooth landing back to stand
-    MoveTo(90, 90, 90, 90, 750);
+    MoveTo(90, 90, 90, 90, 650);
     current_posture_ = DogActionType::kStand;
 }
 
-// Play Dead (中枪装死/碰瓷倒地): Recoil in shock -> dramatic stagger -> slow collapse flat + final twitch
+// Play Dead (中枪装死/碰瓷倒地): Recoil in shock -> true lateral left/right stagger -> collapse flat + final twitch
 void PetDog::RunPlayDead() {
     // 1. "Bang!" impact recoil backward with shocked eyes
-    if (!MoveTo(65, 65, 115, 115, 280)) return;
+    if (!MoveTo(60, 60, 120, 120, 260)) return;
     if (WaitOrStop(200)) return;
 
-    // 2. Dramatic movie-actor stagger left & right as knees weaken
-    if (!MoveTo(118, 74, 108, 68, 440)) return;
-    if (!MoveTo(74, 122, 68, 112, 460)) return;
+    // 2. Dramatic true lateral buckle left (0.71L vs 1.00L) -> center -> buckle right (1.00L vs 0.71L)
+    if (!MoveTo(45, 90, 135, 90, 420)) return;
+    if (!MoveTo(90, 90, 90, 90, 220)) return;
+    if (!MoveTo(90, 45, 90, 135, 440)) return;
 
     // 3. Slow collapse down onto belly
-    if (!MoveTo(142, 142, 32, 32, 560)) return;
-    if (!MoveTo(180, 180, 0, 0, 680)) return;
+    if (!MoveTo(135, 135, 20, 20, 480)) return;
+    if (!MoveTo(180, 180, 0, 0, 620)) return;
 
     current_posture_ = DogActionType::kSleep;
     if (action_callback_) {
         action_callback_(DogActionType::kSleep);
     }
 
-    // 4. One tiny comic "final leg twitch" before going completely limp
+    // 4. One tiny comic "final leg twitch" while resting flat before going completely limp
     if (WaitOrStop(350)) return;
-    if (!MoveTo(180, 180, 0, 24, 220)) return;
-    if (!MoveTo(180, 180, 0, 0, 280)) return;
+    if (!MoveTo(180, 180, 0, 28, 200)) return;
+    if (!MoveTo(180, 180, 0, 0, 260)) return;
 
     if (WaitOrStop(2500)) return;
     ReleaseServos();
 }
 
-// Shake Body (淋雨甩水/洗完澡抖毛): Wide brace -> rhythmic shoulder-to-hip roll wave -> settle
+// Shake Body (淋雨甩水/洗完澡抖毛): True alternating left/right body roll (legs stay on one side of 90°, zero slip!)
 void PetDog::RunShakeBody() {
-    // 1. Slightly widen base of support so rapid lateral roll stays rock-solid
-    if (!MoveTo(78, 78, 102, 102, 480)) return;
-    if (WaitOrStop(220)) return;
+    if (!MoveTo(90, 90, 90, 90, 350)) return;
 
-    // 2. Progressive shake wave (accelerates then naturally damps out)
-    const int durations[] = {250, 210, 200, 220, 260};
+    // Alternating left-side drop (48,90,132,90 -> h_L=0.74L, h_R=1.00L) vs right-side drop (90,48,90,132)
+    // Accelerates then naturally damps out; no leg ever crosses 90° so paws stay planted!
+    const int durations[] = {260, 220, 210, 230, 270};
     for (int d : durations) {
-        if (!MoveTo(112, 68, 108, 72, d)) return;
-        if (!MoveTo(68, 112, 72, 108, d)) return;
+        if (!MoveTo(48, 90, 132, 90, d)) return;
+        if (!MoveTo(90, 48, 90, 132, d)) return;
     }
 
-    // 3. Relaxed settle back to neutral stand
-    MoveTo(90, 90, 90, 90, 680);
+    // Relaxed settle back to neutral stand
+    MoveTo(90, 90, 90, 90, 520);
     current_posture_ = DogActionType::kStand;
 }
 
-// Proud (傲娇挺胸/骄傲神气): Hind crouch + chest held high -> sassy shoulder turns -> chest puffs
+// Proud (傲娇挺胸/骄傲神气): Low hips (35°) + tall chest (85°) -> sassy shoulder dips -> proud chest puffs
 void PetDog::RunProud() {
-    // 1. Lift chest proudly skyward by lowering hips while front legs stand tall
-    if (!MoveTo(80, 80, 48, 48, 650)) return;
+    // 1. Lift chest proudly skyward (~25° upward pitch) by lowering hips while front legs stand tall
+    if (!MoveTo(85, 85, 35, 35, 600)) return;
     if (WaitOrStop(300)) return;
 
-    // 2. Sassy proud head/shoulder turn left & right ("hmph!")
-    if (!MoveTo(66, 96, 48, 52, 520)) return;
-    if (WaitOrStop(420)) return;
-    if (!MoveTo(96, 66, 52, 48, 560)) return;
-    if (WaitOrStop(420)) return;
+    // 2. Sassy proud shoulder turn/dip left & right ("hmph!")
+    if (!MoveTo(52, 95, 35, 35, 500)) return;
+    if (WaitOrStop(400)) return;
+    if (!MoveTo(95, 52, 35, 35, 520)) return;
+    if (WaitOrStop(400)) return;
 
-    // 3. Two proud little chest puffs in center
+    // 3. Two proud chest puffs in center
     for (int i = 0; i < 2; ++i) {
-        if (!MoveTo(74, 74, 44, 44, 340)) return;
-        if (!MoveTo(86, 86, 52, 52, 340)) return;
+        if (!MoveTo(85, 85, 24, 24, 320)) return;
+        if (!MoveTo(90, 90, 44, 44, 320)) return;
     }
     if (WaitOrStop(250)) return;
 
@@ -903,40 +933,40 @@ void PetDog::RunProud() {
     current_posture_ = DogActionType::kStand;
 }
 
-// Sniff (警犬巡逻嗅探/找零食): Nose-low tracking crouch -> left/right scent sweep with micro-sniffs -> alert pop-up
+// Sniff (警犬巡逻嗅探/找零食): Nose-low tracking crouch -> clear left/right nose sweep with micro-sniffs -> alert perk
 void PetDog::RunSniff() {
-    // 1. Lower nose close to the ground while hips stay high
-    if (!MoveTo(138, 138, 96, 96, 620)) return;
+    // 1. Fold front legs back (140°, 0.64L) so nose drops overhang-close to ground while hips stay tall (90°)
+    if (!MoveTo(140, 140, 90, 90, 600)) return;
     if (WaitOrStop(200)) return;
 
-    // 2. Sweep left and sniff twice
-    if (!MoveTo(148, 122, 92, 100, 480)) return;
-    if (!MoveTo(154, 126, 92, 100, 210)) return;
-    if (!MoveTo(145, 120, 92, 100, 210)) return;
+    // 2. Sweep nose down-left (LF=152°->0.47L, RF=115°->0.91L) and sniff twice
+    if (!MoveTo(152, 115, 90, 90, 460)) return;
+    if (!MoveTo(140, 115, 90, 90, 200)) return;
+    if (!MoveTo(154, 115, 90, 90, 200)) return;
 
-    // 3. Sweep right and sniff twice
-    if (!MoveTo(122, 148, 100, 92, 520)) return;
-    if (!MoveTo(126, 154, 100, 92, 210)) return;
-    if (!MoveTo(120, 145, 100, 92, 210)) return;
+    // 3. Sweep nose down-right (LF=115°->0.91L, RF=152°->0.47L) and sniff twice
+    if (!MoveTo(115, 152, 90, 90, 500)) return;
+    if (!MoveTo(115, 140, 90, 90, 200)) return;
+    if (!MoveTo(115, 154, 90, 90, 200)) return;
 
-    // 4. "Found it!" alert perk-up, pause, then settle to stand
-    if (!MoveTo(80, 80, 78, 78, 460)) return;
-    if (WaitOrStop(350)) return;
+    // 4. "Found it!" alert perk-up (chest tall, hips crouched), pause, then settle to stand
+    if (!MoveTo(85, 85, 50, 50, 450)) return;
+    if (WaitOrStop(380)) return;
     MoveTo(90, 90, 90, 90, 550);
     current_posture_ = DogActionType::kStand;
 }
 
-// Yoga (狗狗瑜伽/拜日式拉伸): Slow, fluid Downward Dog -> Plank glide -> Upward Cobra stretch -> Stand
+// Yoga (狗狗瑜伽/拜日式拉伸): Downward Dog (18°,95°) -> Standing Plank glide -> Upward Cobra Dog (80°,165°) -> Stand
 void PetDog::RunYoga() {
-    // 1. Downward Dog: melt chest low forward, hips high
-    if (!MoveTo(28, 28, 105, 105, 850)) return;
+    // 1. Downward Dog: melt chest deep forward (0.31L), hips high (1.00L)
+    if (!MoveTo(18, 18, 95, 95, 850)) return;
     if (WaitOrStop(550)) return;
 
-    // 2. Smooth plank transition gliding forward
-    if (!MoveTo(95, 95, 130, 130, 750)) return;
+    // 2. Smooth Vinyasa plank glide forward & upward
+    if (!MoveTo(90, 90, 125, 125, 800)) return;
 
-    // 3. Upward Cobra Dog: tall chest, hind legs stretched far backward
-    if (!MoveTo(82, 82, 158, 158, 850)) return;
+    // 3. Upward Cobra Dog: tall chest (0.98L), hind legs stretched far backward (165° -> 0.26L)
+    if (!MoveTo(80, 80, 165, 165, 850)) return;
     if (WaitOrStop(650)) return;
 
     // 4. Zen recovery back to neutral stand
@@ -1063,45 +1093,33 @@ void PetDog::RunTurnRight(int steps) {
 
 void PetDog::RunStretch() {
     RunStand();
-    if (WaitOrStop(80)) return;
-    for (int i = 90; i < 165; i += 2) {
-        SetLeftFrontAngle(i);
-        SetRightFrontAngle(i);
-        if (WaitOrStop(15)) return;
-    }
-    for (int i = 165; i > 90; i -= 2) {
-        SetLeftFrontAngle(i);
-        SetRightFrontAngle(i);
-        if (WaitOrStop(15)) return;
-    }
-    for (int i = 90; i > 15; i -= 2) {
-        SetLeftBackAngle(i);
-        SetRightBackAngle(i);
-        if (WaitOrStop(15)) return;
-    }
-    for (int i = 15; i < 90; i += 2) {
-        SetLeftBackAngle(i);
-        SetRightBackAngle(i);
-        if (WaitOrStop(15)) return;
-    }
+    if (WaitOrStop(120)) return;
+    // Authentic 2.1 / 6.0 stretch: deep forward paw stretch (10°, 45°) -> full backward leg stretch (135°, 170°)
+    if (!MoveTo(10, 10, 45, 45, 850)) return;
+    if (WaitOrStop(700)) return;
+    if (!MoveTo(135, 135, 170, 170, 950)) return;
+    if (WaitOrStop(700)) return;
     RunStand();
 }
 
 void PetDog::RunScratching() {
-    SetLeftFrontAngle(90);
-    SetRightFrontAngle(90);
-    SetLeftBackAngle(30);
-    if (WaitOrStop(80)) return;
-    for (int count = 0; count < 8; count++) {
-        for (int i = 90; i <= 180; i += 5) {
-            SetRightBackAngle(i);
-            if (WaitOrStop(8)) return;
+    // Authentic 2.1 / 6.0 scratching: RF(180°)+RB(0°) rest flat on right side while LF(90°) props left shoulder up,
+    // freeing LB (left hind leg) in mid-air next to left ear to scratch forward (0°..44°).
+    RunStand();
+    if (WaitOrStop(100)) return;
+    if (!MoveTo(90, 180, 0, 0, 750)) return;
+    if (WaitOrStop(350)) return;
+    for (int count = 0; count < 5; count++) {
+        for (int i = 0; i < 45; i += 4) {
+            SetLeftBackAngle(i);
+            if (WaitOrStop(15)) return;
         }
-        for (int i = 180; i >= 90; i -= 5) {
-            SetRightBackAngle(i);
-            if (WaitOrStop(8)) return;
+        for (int i = 44; i > 0; i -= 4) {
+            SetLeftBackAngle(i);
+            if (WaitOrStop(22)) return;
         }
     }
+    if (WaitOrStop(300)) return;
     RunStand();
 }
 
@@ -1155,12 +1173,16 @@ void PetDog::RunPetWave() {
 }
 
 void PetDog::RunJump() {
-    if (!MoveTo(60, 60, 45, 45, 350)) return;
-    if (WaitOrStop(200)) return;
+    // Authentic 6.0 jump (0x4203b3c8): smooth deep crouch (50,50,30,30) -> full-torque explosive kick to (135,135,135,135)
+    if (!MoveTo(50, 50, 30, 30, 500)) return;
+    if (WaitOrStop(350)) return;
 
-    if (!MoveTo(145, 145, 135, 135, 300)) return;
-    if (WaitOrStop(250)) return;
+    SetLeftFrontAngle(135);
+    SetRightFrontAngle(135);
+    SetLeftBackAngle(135);
+    SetRightBackAngle(135);
+    if (WaitOrStop(450)) return;
 
-    if (!MoveTo(90, 90, 90, 90, 700)) return;
+    if (!MoveTo(90, 90, 90, 90, 650)) return;
     current_posture_ = DogActionType::kStand;
 }
